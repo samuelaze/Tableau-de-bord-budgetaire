@@ -1,0 +1,1200 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord budget ECBU</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .header-section {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header {
+      background: white;
+      padding: 20px 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      margin: 0 0 5px 0;
+      color: #333;
+      font-size: 1.8em;
+    }
+
+    h2 {
+      margin: 0;
+      color: #333;
+      font-size: 1.2em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .subtitle {
+      color: #666;
+      font-size: 0.9em;
+      margin-bottom: 8px;
+    }
+
+    .credits {
+      color: #999;
+      font-size: 0.75em;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .credits a {
+      color: #667eea;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .credits a:hover {
+      color: #764ba2;
+      text-decoration: underline;
+    }
+
+    .upload-area {
+      background: white;
+      border: 3px dashed #667eea;
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .upload-area:hover {
+      border-color: #764ba2;
+      background: #f8f9ff;
+      transform: translateY(-2px);
+    }
+
+    .upload-icon {
+      font-size: 2em;
+      margin-bottom: 5px;
+    }
+
+    .status {
+      background: white;
+      padding: 12px 20px;
+      border-radius: 10px;
+      margin: 15px 0;
+      display: none;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .status.success {
+      border-left: 5px solid #4CAF50;
+    }
+
+    .status.loading {
+      border-left: 5px solid #2196F3;
+    }
+
+    .dashboard-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      transition: transform 0.3s;
+      position: relative;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+
+    .card-title {
+      font-size: 0.85em;
+      color: #666;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .card-value {
+      font-size: 1.6em;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .card-value.positive { color: #4CAF50; }
+    .card-value.negative { color: #f44336; }
+
+    .card-chart {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      width: 80px;
+      height: 80px;
+    }
+
+    .controls-bar {
+      background: white;
+      padding: 12px 20px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .btn {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 0.9em;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .breadcrumb {
+      background: white;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      font-size: 0.95em;
+      color: #666;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .breadcrumb-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .breadcrumb a {
+      color: #667eea;
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+
+    .breadcrumb a:hover {
+      background: #f0f0ff;
+      text-decoration: none;
+    }
+
+    .breadcrumb-separator {
+      color: #ccc;
+      margin: 0 5px;
+    }
+
+    .breadcrumb .current {
+      font-weight: bold;
+      color: #333;
+    }
+
+    .tables-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .table-section {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #f0f0f0;
+    }
+
+    .section-icon {
+      font-size: 1.3em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9em;
+    }
+
+    thead {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    thead.depenses {
+      background: linear-gradient(135deg, #f44336 0%, #E91E63 100%);
+    }
+
+    thead.recettes {
+      background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+    }
+
+    th {
+      padding: 12px 8px;
+      text-align: left;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.8em;
+      letter-spacing: 0.3px;
+    }
+
+    td {
+      padding: 12px 8px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    tbody tr {
+      transition: background 0.2s;
+    }
+
+    tbody tr.main-row {
+      cursor: pointer;
+    }
+
+    tbody tr.main-row:hover {
+      background: #f8f9ff;
+    }
+
+    .expandable-row {
+      position: relative;
+    }
+
+    .expand-icon {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.3em;
+      color: #667eea;
+      transition: transform 0.3s;
+    }
+
+    .expandable-row.expanded .expand-icon {
+      transform: translateY(-50%) rotate(90deg);
+    }
+
+    .detail-row {
+      display: none;
+    }
+
+    .detail-row.show {
+      display: table-row;
+    }
+
+    .detail-cell {
+      padding: 0 !important;
+    }
+
+    .detail-content {
+      padding: 15px 20px;
+      border-left: 3px solid #667eea;
+      margin: 5px 10px;
+      background: #f8f9ff;
+    }
+
+    .detail-table {
+      width: 100%;
+      font-size: 0.95em;
+    }
+
+    .detail-table td {
+      padding: 8px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .detail-table tr.expandable-domaine {
+      cursor: pointer;
+    }
+
+    .detail-table tr.expandable-domaine:hover {
+      background: white;
+    }
+
+    .sub-detail-row {
+      display: none;
+      background: #ffffff;
+    }
+
+    .sub-detail-row.show {
+      display: table-row;
+    }
+
+    .sub-detail-content {
+      padding: 10px 15px;
+      border-left: 3px solid #764ba2;
+      margin: 5px 10px 5px 30px;
+      background: #fafbff;
+    }
+
+    .amount {
+      text-align: right;
+      font-weight: 500;
+      font-size: 0.95em;
+    }
+
+    .pct-bar {
+      position: relative;
+      background: #e0e0e0;
+      height: 22px;
+      border-radius: 11px;
+      overflow: hidden;
+      min-width: 60px;
+    }
+
+    .pct-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%);
+      border-radius: 11px;
+      transition: width 0.5s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 0.75em;
+    }
+
+    .pct-fill.warning {
+      background: linear-gradient(90deg, #FF9800 0%, #FFC107 100%);
+    }
+
+    .pct-fill.danger {
+      background: linear-gradient(90deg, #f44336 0%, #E91E63 100%);
+    }
+
+    .level-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 15px;
+      font-size: 0.75em;
+      font-weight: 600;
+      margin-right: 8px;
+    }
+
+    .level-service { background: #E3F2FD; color: #1976D2; }
+    .level-domaine { background: #F3E5F5; color: #7B1FA2; }
+    .level-activite { background: #E8F5E9; color: #388E3C; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+      font-style: italic;
+    }
+
+    @media (max-width: 1200px) {
+      .header-section {
+        grid-template-columns: 1fr;
+      }
+
+      .tables-container {
+        grid-template-columns: 1fr;
+      }
+
+      .dashboard-cards {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-cards {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      table {
+        font-size: 0.8em;
+      }
+
+      th, td {
+        padding: 8px 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-section">
+      <div class="header">
+        <h1>📊 Tableau de bord budgétaire</h1>
+        <p class="subtitle">Pilotage de l'exécution budgétaire - Lycée P05787</p>
+        <div class="credits">
+          <span>Proposé par S. Azé</span>
+          <span>•</span>
+          <a href="#" onclick="downloadSource(); return false;">📥 Télécharger le code source</a>
+        </div>
+      </div>
+
+      <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📁</div>
+        <h3 style="margin: 5px 0; font-size: 1em;">Charger fichier ECBU</h3>
+        <p style="color: #666; margin: 5px 0; font-size: 0.8em;">Formats : .xlsx, .xls</p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" style="display: none;" onchange="loadFile(event)">
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div id="dashboardCards" class="dashboard-cards" style="display: none;"></div>
+
+    <div id="controlsBar" class="controls-bar" style="display: none;">
+      <button class="btn" onclick="expandAll()">📂 Tout déplier</button>
+      <button class="btn" onclick="collapseAll()">📁 Tout replier</button>
+    </div>
+
+    <div id="tablesContainer" class="tables-container" style="display: none;">
+      <div id="tableContainerDep" class="table-section">
+        <div class="section-header">
+          <span class="section-icon">📉</span>
+          <h2>DÉPENSES</h2>
+        </div>
+        <table id="dashboardTableDep">
+          <thead class="depenses" id="tableHeadDep"></thead>
+          <tbody id="tableBodyDep"></tbody>
+        </table>
+      </div>
+
+      <div id="tableContainerRec" class="table-section">
+        <div class="section-header">
+          <span class="section-icon">📈</span>
+          <h2>RECETTES</h2>
+        </div>
+        <table id="dashboardTableRec">
+          <thead class="recettes" id="tableHeadRec"></thead>
+          <tbody id="tableBodyRec"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allData = [];
+    let currentView = { level: 'service', filters: {} };
+    let navigationStack = [];
+    let expandedRows = new Set();
+    let servicesData = { depenses: [], recettes: [] };
+    let domainesDataDep = {};
+    let domainesDataRec = {};
+
+    function downloadSource() {
+      const htmlContent = document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'ecbu-dashboard.html';
+      link.click();
+    }
+
+    function loadFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const status = document.getElementById('status');
+      status.className = 'status loading';
+      status.textContent = '⏳ Chargement de ' + file.name + '...';
+      status.style.display = 'block';
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+
+          const sheetName = workbook.SheetNames.find(n => n.toLowerCase().includes('donnees')) || workbook.SheetNames[0];
+          const sheet = workbook.Sheets[sheetName];
+          const json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+          const headerRow = json.findIndex(row => row[0] && String(row[0]).trim().toLowerCase().includes('etablissement'));
+          if (headerRow === -1) {
+            status.className = 'status';
+            status.textContent = '❌ Erreur : structure de fichier non reconnue';
+            return;
+          }
+
+          const headers = json[headerRow];
+          const dataRows = json.slice(headerRow + 1);
+
+          allData = dataRows.map(row => {
+            const obj = {};
+            headers.forEach((header, i) => {
+              const key = String(header || '').trim();
+              if (key) obj[key] = row[i];
+            });
+            return obj;
+          }).filter(row => Object.values(row).some(v => v !== undefined && v !== '' && v !== null));
+
+          status.className = 'status success';
+          status.textContent = '✅ Fichier chargé avec succès (' + allData.length + ' lignes)';
+
+          showServiceLevel();
+        } catch (error) {
+          status.className = 'status';
+          status.textContent = '❌ Erreur : ' + error.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function showServiceLevel() {
+      currentView = { level: 'service', filters: {} };
+      navigationStack = [];
+      expandedRows.clear();
+      domainesDataDep = {};
+      domainesDataRec = {};
+
+      const aggregated = {};
+      allData.forEach(row => {
+        const section = row['CGR de niveau 2'] || '';
+        const type = row['CGR de niveau 3'] || '';
+        const service = row['CGR de niveau 4'] || '';
+
+        if (!service) return;
+
+        const key = `${section}|||${type}|||${service}`;
+        if (!aggregated[key]) {
+          aggregated[key] = {
+            section, type, service,
+            budgetDep: 0, engageDep: 0, realiseDep: 0, encoursDep: 0,
+            budgetRec: 0, engageRec: 0, realiseRec: 0, encoursRec: 0
+          };
+        }
+
+        const budget = Number(row['Montant colonne 1']) || 0;
+        const engage = Number(row['Montant colonne 2']) || 0;
+        const realise = Number(row['Montant colonne 3']) || 0;
+        const encours = Number(row['Montant colonne 4']) || 0;
+
+        if (budget < 0 || engage < 0) {
+          aggregated[key].budgetDep += Math.abs(budget);
+          aggregated[key].engageDep += Math.abs(engage);
+          aggregated[key].realiseDep += Math.abs(realise);
+          aggregated[key].encoursDep += Math.abs(encours);
+        } else {
+          aggregated[key].budgetRec += budget;
+          aggregated[key].engageRec += engage;
+          aggregated[key].realiseRec += realise;
+          aggregated[key].encoursRec += encours;
+        }
+      });
+
+      const results = Object.values(aggregated).map(r => ({
+        ...r,
+        disponibleDep: r.budgetDep - r.engageDep,
+        disponibleRec: r.budgetRec - r.engageRec,
+        pctEngageDep: r.budgetDep ? (r.engageDep / r.budgetDep * 100).toFixed(1) : 'N/A',
+        pctEngageRec: r.budgetRec ? (r.engageRec / r.budgetRec * 100).toFixed(1) : 'N/A'
+      }));
+
+      servicesData.depenses = results.filter(r => r.budgetDep > 0);
+      servicesData.recettes = results.filter(r => r.budgetRec > 0);
+
+      displayGlobalCards(results);
+      displayServiceTable(servicesData.depenses, servicesData.recettes);
+
+      document.getElementById('controlsBar').style.display = 'flex';
+    }
+
+    function displayGlobalCards(data) {
+      const totalBudgetDep = data.reduce((s, r) => s + r.budgetDep, 0);
+      const totalBudgetRec = data.reduce((s, r) => s + r.budgetRec, 0);
+      const totalEngageDep = data.reduce((s, r) => s + r.engageDep, 0);
+      const totalEngageRec = data.reduce((s, r) => s + r.engageRec, 0);
+      const totalRealiseDep = data.reduce((s, r) => s + r.realiseDep, 0);
+      const totalRealiseRec = data.reduce((s, r) => s + r.realiseRec, 0);
+      const soldeRealise = totalRealiseRec - totalRealiseDep;
+      const pctEngageDep = totalBudgetDep ? (totalEngageDep / totalBudgetDep * 100).toFixed(1) : 0;
+      const pctEngageRec = totalBudgetRec ? (totalEngageRec / totalBudgetRec * 100).toFixed(1) : 0;
+
+      const cards = document.getElementById('dashboardCards');
+      cards.innerHTML = `
+        <div class="card">
+          <div class="card-title">Réalisé Dép.</div>
+          <div class="card-value" style="color: #f44336;">${formatAmount(totalRealiseDep)}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Réalisé Rec.</div>
+          <div class="card-value" style="color: #4CAF50;">${formatAmount(totalRealiseRec)}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Solde réalisé</div>
+          <div class="card-value ${soldeRealise >= 0 ? 'positive' : 'negative'}">${formatAmount(soldeRealise)}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">% Engagé Dép.</div>
+          <div class="card-value">${pctEngageDep}%</div>
+          <canvas class="card-chart" id="chartDep"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">% Engagé Rec.</div>
+          <div class="card-value">${pctEngageRec}%</div>
+          <canvas class="card-chart" id="chartRec"></canvas>
+        </div>
+      `;
+      cards.style.display = 'grid';
+
+      setTimeout(() => {
+        drawPieChart('chartDep', pctEngageDep, '#f44336');
+        drawPieChart('chartRec', pctEngageRec, '#4CAF50');
+      }, 100);
+    }
+
+    function drawPieChart(canvasId, percentage, color) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      const size = 80;
+      canvas.width = size;
+      canvas.height = size;
+
+      const ctx = canvas.getContext('2d');
+      const centerX = size / 2;
+      const centerY = size / 2;
+      const radius = size / 2 - 5;
+
+      ctx.clearRect(0, 0, size, size);
+
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = '#e0e0e0';
+      ctx.fill();
+
+      const angle = (percentage / 100) * 2 * Math.PI - Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, -Math.PI / 2, angle);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius * 0.65, 0, 2 * Math.PI);
+      ctx.fillStyle = 'white';
+      ctx.fill();
+    }
+
+    function displayServiceTable(depenses, recettes) {
+      const theadDep = document.getElementById('tableHeadDep');
+      const tbodyDep = document.getElementById('tableBodyDep');
+
+      theadDep.innerHTML = `
+        <tr>
+          <th>Service</th>
+          <th style="text-align: right;">Budget</th>
+          <th style="text-align: right;">Engagé</th>
+          <th style="text-align: right;">Réalisé</th>
+          <th style="text-align: right;">En cours</th>
+          <th style="text-align: right;">Dispo.</th>
+          <th style="text-align: center;">% Eng.</th>
+        </tr>
+      `;
+
+      if (depenses.length === 0) {
+        tbodyDep.innerHTML = '<tr><td colspan="7" class="empty-state">Aucune dépense</td></tr>';
+      } else {
+        tbodyDep.innerHTML = depenses.map((r, idx) => {
+          const rowId = 'dep-service-' + idx;
+          return `
+            <tr class="main-row expandable-row" id="${rowId}" onclick="toggleExpand('${rowId}', 'service', 'dep', ${idx})">
+              <td>
+                <span class="level-badge level-service">SVC</span>
+                <strong>${r.section} › ${r.type} › ${r.service}</strong>
+                <span class="expand-icon">›</span>
+              </td>
+              <td class="amount">${formatAmount(r.budgetDep)}</td>
+              <td class="amount">${formatAmount(r.engageDep)}</td>
+              <td class="amount">${formatAmount(r.realiseDep)}</td>
+              <td class="amount">${formatAmount(r.encoursDep)}</td>
+              <td class="amount">${formatAmount(r.disponibleDep)}</td>
+              <td>
+                <div class="pct-bar">
+                  <div class="pct-fill ${getPctClass(r.pctEngageDep)}" style="width: ${Math.min(r.pctEngageDep, 100)}%">
+                    ${r.pctEngageDep}%
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr class="detail-row" id="${rowId}-detail">
+              <td colspan="7" class="detail-cell">
+                <div class="detail-content" id="${rowId}-content"></div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const theadRec = document.getElementById('tableHeadRec');
+      const tbodyRec = document.getElementById('tableBodyRec');
+
+      theadRec.innerHTML = `
+        <tr>
+          <th>Service</th>
+          <th style="text-align: right;">Budget</th>
+          <th style="text-align: right;">Engagé</th>
+          <th style="text-align: right;">Réalisé</th>
+          <th style="text-align: right;">En cours</th>
+          <th style="text-align: right;">Dispo.</th>
+          <th style="text-align: center;">% Eng.</th>
+        </tr>
+      `;
+
+      if (recettes.length === 0) {
+        tbodyRec.innerHTML = '<tr><td colspan="7" class="empty-state">Aucune recette</td></tr>';
+      } else {
+        tbodyRec.innerHTML = recettes.map((r, idx) => {
+          const rowId = 'rec-service-' + idx;
+          return `
+            <tr class="main-row expandable-row" id="${rowId}" onclick="toggleExpand('${rowId}', 'service', 'rec', ${idx})">
+              <td>
+                <span class="level-badge level-service">SVC</span>
+                <strong>${r.section} › ${r.type} › ${r.service}</strong>
+                <span class="expand-icon">›</span>
+              </td>
+              <td class="amount">${formatAmount(r.budgetRec)}</td>
+              <td class="amount">${formatAmount(r.engageRec)}</td>
+              <td class="amount">${formatAmount(r.realiseRec)}</td>
+              <td class="amount">${formatAmount(r.encoursRec)}</td>
+              <td class="amount">${formatAmount(r.disponibleRec)}</td>
+              <td>
+                <div class="pct-bar">
+                  <div class="pct-fill ${getPctClass(r.pctEngageRec)}" style="width: ${Math.min(r.pctEngageRec, 100)}%">
+                    ${r.pctEngageRec}%
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr class="detail-row" id="${rowId}-detail">
+              <td colspan="7" class="detail-cell">
+                <div class="detail-content" id="${rowId}-content"></div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('tablesContainer').style.display = 'grid';
+    }
+
+    function toggleExpand(rowId, level, type, serviceIdx) {
+      const mainRow = document.getElementById(rowId);
+      const detailRow = document.getElementById(rowId + '-detail');
+      const contentDiv = document.getElementById(rowId + '-content');
+
+      const otherType = type === 'dep' ? 'rec' : 'dep';
+      const otherRowId = otherType + '-service-' + serviceIdx;
+      const otherMainRow = document.getElementById(otherRowId);
+      const otherDetailRow = document.getElementById(otherRowId + '-detail');
+      const otherContentDiv = document.getElementById(otherRowId + '-content');
+
+      if (expandedRows.has(rowId)) {
+        mainRow.classList.remove('expanded');
+        detailRow.classList.remove('show');
+        expandedRows.delete(rowId);
+
+        if (otherMainRow) {
+          otherMainRow.classList.remove('expanded');
+          otherDetailRow.classList.remove('show');
+          expandedRows.delete(otherRowId);
+        }
+      } else {
+        mainRow.classList.add('expanded');
+        detailRow.classList.add('show');
+        expandedRows.add(rowId);
+
+        const serviceData = type === 'dep' ? servicesData.depenses[serviceIdx] : servicesData.recettes[serviceIdx];
+        loadDomaineDetails(contentDiv, type, serviceData.section, serviceData.type, serviceData.service, rowId, serviceIdx);
+
+        if (otherMainRow) {
+          otherMainRow.classList.add('expanded');
+          otherDetailRow.classList.add('show');
+          expandedRows.add(otherRowId);
+
+          const otherServiceData = otherType === 'dep' ? servicesData.depenses[serviceIdx] : servicesData.recettes[serviceIdx];
+          loadDomaineDetails(otherContentDiv, otherType, otherServiceData.section, otherServiceData.type, otherServiceData.service, otherRowId, serviceIdx);
+        }
+      }
+    }
+
+    function loadDomaineDetails(container, type, section, typeVal, service, parentRowId, serviceIdx) {
+      const filtered = allData.filter(r => 
+        r['CGR de niveau 2'] === section &&
+        r['CGR de niveau 3'] === typeVal &&
+        r['CGR de niveau 4'] === service
+      );
+
+      const aggregated = {};
+      filtered.forEach(row => {
+        const domaine = row['CGR de niveau 5'] || row['Poste de niveau 1'] || 'Non spécifié';
+
+        if (!aggregated[domaine]) {
+          aggregated[domaine] = {
+            domaine,
+            budgetDep: 0, engageDep: 0, realiseDep: 0, encoursDep: 0,
+            budgetRec: 0, engageRec: 0, realiseRec: 0, encoursRec: 0
+          };
+        }
+
+        const budget = Number(row['Montant colonne 1']) || 0;
+        const engage = Number(row['Montant colonne 2']) || 0;
+        const realise = Number(row['Montant colonne 3']) || 0;
+        const encours = Number(row['Montant colonne 4']) || 0;
+
+        if (budget < 0 || engage < 0) {
+          aggregated[domaine].budgetDep += Math.abs(budget);
+          aggregated[domaine].engageDep += Math.abs(engage);
+          aggregated[domaine].realiseDep += Math.abs(realise);
+          aggregated[domaine].encoursDep += Math.abs(encours);
+        } else {
+          aggregated[domaine].budgetRec += budget;
+          aggregated[domaine].engageRec += engage;
+          aggregated[domaine].realiseRec += realise;
+          aggregated[domaine].encoursRec += encours;
+        }
+      });
+
+      const results = Object.values(aggregated).map(r => ({
+        ...r,
+        section, typeVal, service,
+        disponibleDep: r.budgetDep - r.engageDep,
+        disponibleRec: r.budgetRec - r.engageRec,
+        pctEngageDep: r.budgetDep ? (r.engageDep / r.budgetDep * 100).toFixed(1) : 'N/A',
+        pctEngageRec: r.budgetRec ? (r.engageRec / r.budgetRec * 100).toFixed(1) : 'N/A'
+      }));
+
+      if (type === 'dep') {
+        domainesDataDep[serviceIdx] = results.filter(r => r.budgetDep > 0);
+      } else {
+        domainesDataRec[serviceIdx] = results.filter(r => r.budgetRec > 0);
+      }
+
+      const data = type === 'dep' ? results.filter(r => r.budgetDep > 0) : results.filter(r => r.budgetRec > 0);
+      const isDep = type === 'dep';
+
+      let html = '<table class="detail-table">';
+      data.forEach((r, idx) => {
+        const budget = isDep ? r.budgetDep : r.budgetRec;
+        const engage = isDep ? r.engageDep : r.engageRec;
+        const realise = isDep ? r.realiseDep : r.realiseRec;
+        const encours = isDep ? r.encoursDep : r.encoursRec;
+        const disponible = isDep ? r.disponibleDep : r.disponibleRec;
+        const pctEngage = isDep ? r.pctEngageDep : r.pctEngageRec;
+
+        const domaineRowId = parentRowId + '-dom-' + idx;
+
+        html += `
+          <tr class="expandable-domaine" id="${domaineRowId}" onclick="event.stopPropagation(); toggleDomaineExpand('${domaineRowId}', '${type}', ${serviceIdx}, ${idx}, '${escapeQuotes(section)}', '${escapeQuotes(typeVal)}', '${escapeQuotes(service)}', '${escapeQuotes(r.domaine)}')">
+            <td style="width: 30%; position: relative;">
+              <span class="level-badge level-domaine">DOM</span>
+              <strong>${r.domaine}</strong>
+              <span class="expand-icon" style="right: 5px;">›</span>
+            </td>
+            <td class="amount" style="width: 12%;">${formatAmount(budget)}</td>
+            <td class="amount" style="width: 12%;">${formatAmount(engage)}</td>
+            <td class="amount" style="width: 12%;">${formatAmount(realise)}</td>
+            <td class="amount" style="width: 12%;">${formatAmount(encours)}</td>
+            <td class="amount" style="width: 12%;">${formatAmount(disponible)}</td>
+            <td style="width: 10%;">
+              <div class="pct-bar">
+                <div class="pct-fill ${getPctClass(pctEngage)}" style="width: ${Math.min(pctEngage, 100)}%">
+                  ${pctEngage}%
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr class="sub-detail-row" id="${domaineRowId}-detail">
+            <td colspan="7" style="padding: 0;">
+              <div class="sub-detail-content" id="${domaineRowId}-content"></div>
+            </td>
+          </tr>
+        `;
+      });
+      html += '</table>';
+
+      container.innerHTML = html;
+    }
+
+    function toggleDomaineExpand(domaineRowId, type, serviceIdx, domaineIdx, section, typeVal, service, domaine) {
+      const mainRow = document.getElementById(domaineRowId);
+      const detailRow = document.getElementById(domaineRowId + '-detail');
+      const contentDiv = document.getElementById(domaineRowId + '-content');
+
+      // Synchronisation avec l'autre tableau
+      const otherType = type === 'dep' ? 'rec' : 'dep';
+      const otherParentRowId = otherType + '-service-' + serviceIdx;
+      const otherDomaineRowId = otherParentRowId + '-dom-' + domaineIdx;
+      const otherMainRow = document.getElementById(otherDomaineRowId);
+      const otherDetailRow = document.getElementById(otherDomaineRowId + '-detail');
+      const otherContentDiv = document.getElementById(otherDomaineRowId + '-content');
+
+      if (expandedRows.has(domaineRowId)) {
+        mainRow.classList.remove('expanded');
+        detailRow.classList.remove('show');
+        expandedRows.delete(domaineRowId);
+
+        if (otherMainRow) {
+          otherMainRow.classList.remove('expanded');
+          otherDetailRow.classList.remove('show');
+          expandedRows.delete(otherDomaineRowId);
+        }
+      } else {
+        mainRow.classList.add('expanded');
+        detailRow.classList.add('show');
+        expandedRows.add(domaineRowId);
+
+        loadActiviteDetails(contentDiv, type, section, typeVal, service, domaine);
+
+        if (otherMainRow) {
+          otherMainRow.classList.add('expanded');
+          otherDetailRow.classList.add('show');
+          expandedRows.add(otherDomaineRowId);
+
+          loadActiviteDetails(otherContentDiv, otherType, section, typeVal, service, domaine);
+        }
+      }
+    }
+
+    function loadActiviteDetails(container, type, section, typeVal, service, domaine) {
+      const filtered = allData.filter(r => 
+        r['CGR de niveau 2'] === section &&
+        r['CGR de niveau 3'] === typeVal &&
+        r['CGR de niveau 4'] === service &&
+        (r['CGR de niveau 5'] || r['Poste de niveau 1']) === domaine
+      );
+
+      const aggregated = {};
+      filtered.forEach(row => {
+        const activite = row['CGR de niveau 6'] || row['Poste de niveau 2'] || 'Non spécifié';
+
+        if (!aggregated[activite]) {
+          aggregated[activite] = {
+            activite,
+            budgetDep: 0, engageDep: 0, realiseDep: 0, encoursDep: 0,
+            budgetRec: 0, engageRec: 0, realiseRec: 0, encoursRec: 0
+          };
+        }
+
+        const budget = Number(row['Montant colonne 1']) || 0;
+        const engage = Number(row['Montant colonne 2']) || 0;
+        const realise = Number(row['Montant colonne 3']) || 0;
+        const encours = Number(row['Montant colonne 4']) || 0;
+
+        if (budget < 0 || engage < 0) {
+          aggregated[activite].budgetDep += Math.abs(budget);
+          aggregated[activite].engageDep += Math.abs(engage);
+          aggregated[activite].realiseDep += Math.abs(realise);
+          aggregated[activite].encoursDep += Math.abs(encours);
+        } else {
+          aggregated[activite].budgetRec += budget;
+          aggregated[activite].engageRec += engage;
+          aggregated[activite].realiseRec += realise;
+          aggregated[activite].encoursRec += encours;
+        }
+      });
+
+      const results = Object.values(aggregated).map(r => ({
+        ...r,
+        disponibleDep: r.budgetDep - r.engageDep,
+        disponibleRec: r.budgetRec - r.engageRec,
+        pctEngageDep: r.budgetDep ? (r.engageDep / r.budgetDep * 100).toFixed(1) : 'N/A',
+        pctEngageRec: r.budgetRec ? (r.engageRec / r.budgetRec * 100).toFixed(1) : 'N/A'
+      }));
+
+      const data = type === 'dep' ? results.filter(r => r.budgetDep > 0) : results.filter(r => r.budgetRec > 0);
+      const isDep = type === 'dep';
+
+      let html = '<table style="width: 100%; font-size: 0.9em;">';
+      data.forEach(r => {
+        const budget = isDep ? r.budgetDep : r.budgetRec;
+        const engage = isDep ? r.engageDep : r.engageRec;
+        const realise = isDep ? r.realiseDep : r.realiseRec;
+        const encours = isDep ? r.encoursDep : r.encoursRec;
+        const disponible = isDep ? r.disponibleDep : r.disponibleRec;
+        const pctEngage = isDep ? r.pctEngageDep : r.pctEngageRec;
+
+        html += `
+          <tr>
+            <td style="width: 30%; padding: 6px;">
+              <span class="level-badge level-activite">ACT</span>
+              <strong>${r.activite}</strong>
+            </td>
+            <td class="amount" style="width: 12%; padding: 6px;">${formatAmount(budget)}</td>
+            <td class="amount" style="width: 12%; padding: 6px;">${formatAmount(engage)}</td>
+            <td class="amount" style="width: 12%; padding: 6px;">${formatAmount(realise)}</td>
+            <td class="amount" style="width: 12%; padding: 6px;">${formatAmount(encours)}</td>
+            <td class="amount" style="width: 12%; padding: 6px;">${formatAmount(disponible)}</td>
+            <td style="width: 10%; padding: 6px;">
+              <div class="pct-bar">
+                <div class="pct-fill ${getPctClass(pctEngage)}" style="width: ${Math.min(pctEngage || 0, 100)}%">
+                  ${pctEngage}%
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+      html += '</table>';
+
+      container.innerHTML = html;
+    }
+
+    function expandAll() {
+      servicesData.depenses.forEach((serviceData, serviceIdx) => {
+        const rowId = 'dep-service-' + serviceIdx;
+        const mainRow = document.getElementById(rowId);
+        const detailRow = document.getElementById(rowId + '-detail');
+
+        if (!expandedRows.has(rowId)) {
+          mainRow.classList.add('expanded');
+          detailRow.classList.add('show');
+          expandedRows.add(rowId);
+
+          const contentDiv = document.getElementById(rowId + '-content');
+          loadDomaineDetails(contentDiv, 'dep', serviceData.section, serviceData.type, serviceData.service, rowId, serviceIdx);
+        }
+
+        setTimeout(() => {
+          const domainesData = domainesDataDep[serviceIdx] || [];
+          domainesData.forEach((domaineData, domaineIdx) => {
+            const domaineRowId = rowId + '-dom-' + domaineIdx;
+            const domaineMainRow = document.getElementById(domaineRowId);
+            const domaineDetailRow = document.getElementById(domaineRowId + '-detail');
+
+            if (domaineMainRow && !expandedRows.has(domaineRowId)) {
+              domaineMainRow.classList.add('expanded');
+              domaineDetailRow.classList.add('show');
+              expandedRows.add(domaineRowId);
+
+              const domaineContentDiv = document.getElementById(domaineRowId + '-content');
+              loadActiviteDetails(domaineContentDiv, 'dep', domaineData.section, domaineData.typeVal, domaineData.service, domaineData.domaine);
+            }
+          });
+        }, 100);
+      });
+
+      servicesData.recettes.forEach((serviceData, serviceIdx) => {
+        const rowId = 'rec-service-' + serviceIdx;
+        const mainRow = document.getElementById(rowId);
+        const detailRow = document.getElementById(rowId + '-detail');
+
+        if (!expandedRows.has(rowId)) {
+          mainRow.classList.add('expanded');
+          detailRow.classList.add('show');
+          expandedRows.add(rowId);
+
+          const contentDiv = document.getElementById(rowId + '-content');
+          loadDomaineDetails(contentDiv, 'rec', serviceData.section, serviceData.type, serviceData.service, rowId, serviceIdx);
+        }
+
+        setTimeout(() => {
+          const domainesData = domainesDataRec[serviceIdx] || [];
+          domainesData.forEach((domaineData, domaineIdx) => {
+            const domaineRowId = rowId + '-dom-' + domaineIdx;
+            const domaineMainRow = document.getElementById(domaineRowId);
+            const domaineDetailRow = document.getElementById(domaineRowId + '-detail');
+
+            if (domaineMainRow && !expandedRows.has(domaineRowId)) {
+              domaineMainRow.classList.add('expanded');
+              domaineDetailRow.classList.add('show');
+              expandedRows.add(domaineRowId);
+
+              const domaineContentDiv = document.getElementById(domaineRowId + '-content');
+              loadActiviteDetails(domaineContentDiv, 'rec', domaineData.section, domaineData.typeVal, domaineData.service, domaineData.domaine);
+            }
+          });
+        }, 100);
+      });
+    }
+
+    function collapseAll() {
+      expandedRows.forEach(rowId => {
+        const mainRow = document.getElementById(rowId);
+        const detailRow = document.getElementById(rowId + '-detail');
+
+        if (mainRow) {
+          mainRow.classList.remove('expanded');
+        }
+        if (detailRow) {
+          detailRow.classList.remove('show');
+        }
+      });
+
+      expandedRows.clear();
+    }
+
+    function formatAmount(val) {
+      return new Intl.NumberFormat('fr-FR', { 
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2 
+      }).format(val) + ' €';
+    }
+
+    function getPctClass(pct) {
+      const val = parseFloat(pct);
+      if (val >= 90) return 'danger';
+      if (val >= 75) return 'warning';
+      return '';
+    }
+
+    function escapeQuotes(str) {
+      if (!str) return '';
+      return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+    }
+  </script>
+</body>
+</html>
